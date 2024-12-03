@@ -768,6 +768,7 @@ static void virtio_fs_request_complete(struct fuse_req *req,
 	unsigned int len, i, thislen;
 	struct folio *folio;
 
+	// pr_err("[eperezma %s:%d]", __func__, __LINE__);
 	/*
 	 * TODO verify that server properly follows FUSE protocol
 	 * (oh.uniq, oh.len)
@@ -795,6 +796,7 @@ static void virtio_fs_request_complete(struct fuse_req *req,
 	clear_bit(FR_SENT, &req->flags);
 	spin_unlock(&fpq->lock);
 
+	// pr_err("[eperezma %s:%d]", __func__, __LINE__);
 	fuse_request_end(req);
 	spin_lock(&fsvq->lock);
 	dec_in_flight_req(fsvq);

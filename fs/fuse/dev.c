@@ -356,6 +356,7 @@ void fuse_request_end(struct fuse_req *req)
 	struct fuse_conn *fc = fm->fc;
 	struct fuse_iqueue *fiq = &fc->iq;
 
+	// pr_err("[eperezma %s:%d]", __func__, __LINE__);
 	if (test_and_set_bit(FR_FINISHED, &req->flags))
 		goto put_request;
 
@@ -376,6 +377,7 @@ void fuse_request_end(struct fuse_req *req)
 		spin_lock(&fc->bg_lock);
 		clear_bit(FR_BACKGROUND, &req->flags);
 		if (fc->num_background == fc->max_background) {
+		//	pr_err("[eperezma %s:%d][fc->num_background=%u][fc->max_background=%u]", __func__, __LINE__, fc->num_background, fc->max_background);
 			fc->blocked = 0;
 			wake_up(&fc->blocked_waitq);
 		} else if (!fc->blocked) {
@@ -595,6 +597,7 @@ static bool fuse_request_queue_background(struct fuse_req *req)
 	spin_lock(&fc->bg_lock);
 	if (likely(fc->connected)) {
 		fc->num_background++;
+		// pr_err("[eperezma %s:%d][fc->num_background=%u][fc->max_background=%u]", __func__, __LINE__, fc->num_background, fc->max_background);
 		if (fc->num_background == fc->max_background)
 			fc->blocked = 1;
 		list_add_tail(&req->list, &fc->bg_queue);

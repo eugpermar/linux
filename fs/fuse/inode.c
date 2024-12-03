@@ -965,6 +965,7 @@ void fuse_conn_init(struct fuse_conn *fc, struct fuse_mount *fm,
 	INIT_LIST_HEAD(&fc->devices);
 	atomic_set(&fc->num_waiting, 0);
 	fc->max_background = FUSE_DEFAULT_MAX_BACKGROUND;
+	pr_err("[eperezma %s:%d][fc->max_background=%u]", __func__, __LINE__, fc->max_background);
 	fc->congestion_threshold = FUSE_DEFAULT_CONGESTION_THRESHOLD;
 	atomic64_set(&fc->khctr, 0);
 	fc->polled_files = RB_ROOT;
@@ -1238,6 +1239,8 @@ static void process_init_limits(struct fuse_conn *fc, struct fuse_init_out *arg)
 	sanitize_global_limit(&max_user_congthresh);
 
 	spin_lock(&fc->bg_lock);
+	pr_err("[eperezma %s:%d][fc->max_background=%u][arg->max_background=%u][fc->congestion_threshold=%u][arg->congestion_threshold=%u]", __func__, __LINE__, fc->max_background, arg->max_background, fc->congestion_threshold, arg->congestion_threshold);
+	dump_stack();
 	if (arg->max_background) {
 		fc->max_background = arg->max_background;
 
