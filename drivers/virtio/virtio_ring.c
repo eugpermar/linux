@@ -572,10 +572,14 @@ int virtqueue_map_sgs(struct virtqueue *_vq,
 	int i, n, mapped_sg = 0;
 	struct scatterlist *sg;
 
+	pr_err("[eperezma A %s:%d][sgs = %p][out_sg=%u][in_sg=%u]", __func__, __LINE__, sgs, out_sgs, in_sgs);
 	for (n = 0; n < out_sgs; n++) {
+		pr_err("[eperezma out.A %s:%d][n=%d]", __func__, __LINE__, n);
 		for (sg = sgs[n]; sg; sg = sg_next(sg)) {
 			dma_addr_t addr;
 
+			pr_err("[eperezma out.B %s:%d][sg=%p]", __func__, __LINE__, sg);
+			pr_err("[eperezma out.C %s:%d][sg_next=%p]", __func__, __LINE__, sg_next(sg));
 			if (__vring_map_one_sg(vq, sg, DMA_TO_DEVICE, &addr))
 				goto unmap_release;
 
@@ -585,10 +589,14 @@ int virtqueue_map_sgs(struct virtqueue *_vq,
 		}
 	}
 
+	pr_err("[eperezma B %s:%d][sgs = %p][out_sg=%u][in_sg=%u]", __func__, __LINE__, sgs, out_sgs, in_sgs);
 	for (; n < (out_sgs + in_sgs); n++) {
+		pr_err("[eperezma in.B %s:%d][n=%d]", __func__, __LINE__, n);
 		for (sg = sgs[n]; sg; sg = sg_next(sg)) {
 			dma_addr_t addr;
 
+			pr_err("[eperezma in.B %s:%d][sg=%p]", __func__, __LINE__, sg);
+			pr_err("[eperezma in.C %s:%d][sg_next=%p]", __func__, __LINE__, sg_next(sg));
 			if (__vring_map_one_sg(vq, sg, DMA_FROM_DEVICE, &addr))
 				goto unmap_release;
 

@@ -710,6 +710,7 @@ static int copy_args_to_argbuf(struct fuse_req *req, gfp_t gfp)
 	if (!req->argbuf)
 		return -ENOMEM;
 
+	pr_err("[eperezma %s:%d] A", __func__, __LINE__);
 	for (i = 0; i < num_in; i++) {
 		memcpy(req->argbuf + offset,
 		       args->in_args[i].value,
@@ -1425,6 +1426,7 @@ static int virtio_fs_enqueue_req(struct virtio_fs_vq *fsvq,
 	if (ret < 0)
 		goto out;
 
+	pr_err("[eperezma %s:%d] A", __func__, __LINE__);
 	/* Request elements */
 	sg_init_one(&req->sg[req->out_sgs++], &req->in.h, sizeof(req->in.h));
 	req->out_sgs += sg_init_fuse_args(&req->sg[req->out_sgs], req,
@@ -1432,6 +1434,7 @@ static int virtio_fs_enqueue_req(struct virtio_fs_vq *fsvq,
 					  args->in_numargs, args->in_pages,
 					  req->argbuf, &argbuf_used);
 
+	pr_err("[eperezma %s:%d] B", __func__, __LINE__);
 	/* Reply elements */
 	if (test_bit(FR_ISREPLY, &req->flags)) {
 		sg_init_one(&req->sg[req->out_sgs + req->in_sgs++],
@@ -1442,6 +1445,7 @@ static int virtio_fs_enqueue_req(struct virtio_fs_vq *fsvq,
 						 req->argbuf + argbuf_used, NULL);
 	}
 
+	pr_err("[eperezma %s:%d] C", __func__, __LINE__);
 	for (i = 0; i < total_sgs; i++)
 		sgs[i] = &req->sg[i];
 	WARN_ON(req->out_sgs + req->in_sgs != total_sgs);
@@ -1451,6 +1455,8 @@ static int virtio_fs_enqueue_req(struct virtio_fs_vq *fsvq,
 	// TODO handle this and following errors
 	ret = virtqueue_map_sgs(vq, sgs, req->out_sgs, req->in_sgs);
 	BUG_ON(ret < 0);
+	WARN_ON(req->out_sgs + req->in_sgs != total_sgs);
+
 	spin_lock(&fsvq->lock);
 
 	if (!fsvq->connected) {
@@ -1459,6 +1465,7 @@ static int virtio_fs_enqueue_req(struct virtio_fs_vq *fsvq,
 		goto out;
 	}
 
+	pr_err("[eperezma %s:%d] E", __func__, __LINE__);
 	ret = virtqueue_add_sgs_premapped(vq, sgs, req->out_sgs,
 					  req->in_sgs, req, GFP_ATOMIC);
 	if (ret < 0) {
@@ -1466,6 +1473,7 @@ static int virtio_fs_enqueue_req(struct virtio_fs_vq *fsvq,
 		goto out;
 	}
 
+	pr_err("[eperezma %s:%d] F", __func__, __LINE__);
 	/* Request successfully sent. */
 	fpq = &fsvq->fud->pq;
 	spin_lock(&fpq->lock);
