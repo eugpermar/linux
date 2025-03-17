@@ -1134,7 +1134,7 @@ static int vduse_dev_reg_umem(struct vduse_dev *dev,
 
 	mutex_lock(&dev->mem_lock);
 	ret = -EEXIST;
-	if (dev->umem)
+	if (dev->umem[asid])
 		goto unlock;
 
 	ret = -ENOMEM;
