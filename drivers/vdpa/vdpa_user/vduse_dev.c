@@ -1798,6 +1798,8 @@ static int vduse_destroy_dev(char *name)
 		}
 	}
 	kfree(dev->name);
+	kfree(dev->domain);
+	kfree(dev->umem);
 	vduse_dev_destroy(dev);
 	module_put(THIS_MODULE);
 
@@ -2159,17 +2161,34 @@ static int vdpa_dev_add(struct vdpa_mgmt_dev *mdev, const char *name,
 
 	mutex_lock(&dev->domain_lock);
 	ret = 0;
+	
+	/* Allocate memory for the umem array */
+	dev->umem = kcalloc(dev->nas, sizeof(*dev->umem), GFP_KERNEL);
+	if (!dev->umem) {
+		ret = -ENOMEM;
+		kfree(dev->domain);
+		goto err_umem;
+	}
+
+	/* Allocate memory for the domain array */
+	dev->domain = kcalloc(dev->nas, sizeof(*dev->domain), GFP_KERNEL);
+	if (!dev->domain) {
+		ret = -ENOMEM;
+		goto err_domain;
+	}
+
 	for (int i = 0; i < dev->nas; ++i) {
 		if (!dev->domain[i])
 			dev->domain[i] = vduse_domain_create(VDUSE_IOVA_SIZE - 1,
-						  	  dev->bounce_size);
+							     dev->bounce_size);
 		if (!dev->domain[i]) {
 			ret = -ENOMEM;
 			for (int j = 0; j < i; ++j)
 				vduse_domain_destroy(dev->domain[j]);
-			break;
+			goto err_domain_i;
 		}
 	}
+
 	mutex_unlock(&dev->domain_lock);
 	if (ret == -ENOMEM) {
 		put_device(&dev->vdev->vdpa.dev);
@@ -2191,6 +2210,17 @@ static int vdpa_dev_add(struct vdpa_mgmt_dev *mdev, const char *name,
 	}
 
 	return 0;
+
+	/* TODO do I need to call put_device? */
+err_domain_i:
+	kfree(dev->domain);
+
+err_domain:
+	kfree(dev->umem);
+
+err_umem:
+	mutex_unlock(&dev->domain_lock);
+	return ret;
 }
 
 static void vdpa_dev_del(struct vdpa_mgmt_dev *mdev, struct vdpa_device *dev)
