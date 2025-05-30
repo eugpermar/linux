@@ -1970,7 +1970,8 @@ static int vduse_create_dev(struct vduse_dev_config *config,
 	dev->vendor_id = config->vendor_id;
 	if (dev->api_version >= 1) {
 		if (config->nas > VDUSE_MAX_ASID) {
-			pr_err("Not creating a VDUSE device with %u asid. Max: %u", config->nas, VDUSE_MAX_ASID);
+			pr_err("Not creating a VDUSE device with %u asid. Max: %u",
+				config->nas, VDUSE_MAX_ASID);
 			goto err_nas;
 		}
 
