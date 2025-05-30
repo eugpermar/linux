@@ -52,6 +52,11 @@
  */
 #define VDUSE_MAX_ASID 2
 
+/*
+ * Let's make it 2 for simplicity.
+ */
+#define VDUSE_MAX_VQ_GROUPS 2
+
 #define IRQ_UNBOUND -1
 
 struct vduse_virtqueue {
@@ -1969,6 +1974,11 @@ static int vduse_create_dev(struct vduse_dev_config *config,
 			goto err_nas;
 		}
 
+		if (config->ngroups > VDUSE_MAX_VQ_GROUPS) {
+			pr_err("Not creating a VDUSE device with %u vq groups. Max: %u",
+				config->ngroups, VDUSE_MAX_VQ_GROUPS);
+			goto err_nas;
+		}
 		dev->ngroups = config->ngroups;
 		dev->nas = config->nas;
 	} else {
