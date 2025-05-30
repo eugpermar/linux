@@ -127,6 +127,7 @@ struct vduse_dev {
 	u32 vq_align;
 	u32 ngroups;
 	u32 nas;
+	u32 vqgroup2asid[VDUSE_MAX_VQ_GROUPS];
 	struct vduse_umem *umem[VDUSE_MAX_ASID];
 	struct mutex mem_lock;
 	unsigned int bounce_size;
@@ -868,59 +869,88 @@ static const struct vdpa_config_ops vduse_vdpa_config_ops = {
 	.free			= vduse_vdpa_free,
 };
 
-static void vduse_dev_sync_single_for_device(struct device *dev,
+static void vduse_dev_sync_single_for_device(struct device *dev, u32 vq_group,
 					     dma_addr_t dma_addr, size_t size,
 					     enum dma_data_direction dir)
 {
 	struct vduse_dev *vdev = dev_to_vduse(dev);
-	
-	for (int i = 0; i < vdev->nas; i++) {
-		struct vduse_iova_domain *domain = vdev->domain[i];
+	u32 asid = vdev->vqgroup2asid[vq_group];
+	struct vduse_iova_domain *domain = vdev->domain[asid];
 
-		vduse_domain_sync_single_for_device(domain, dma_addr, size, dir);
-	}
+	vduse_domain_sync_single_for_device(domain, dma_addr, size, dir);
 }
 
-static void vduse_dev_sync_single_for_cpu(struct device *dev,
+static void vduse_dev_sync_single_for_device_1(struct device *dev,
+					       dma_addr_t dma_addr, size_t size,
+					       enum dma_data_direction dir)
+{
+	vduse_dev_sync_single_for_device(dev, 1, dma_addr, size, dir);
+}
+
+static void vduse_dev_sync_single_for_cpu(struct device *dev, u32 vq_group,
 					     dma_addr_t dma_addr, size_t size,
 					     enum dma_data_direction dir)
 {
 	struct vduse_dev *vdev = dev_to_vduse(dev);
+	u32 asid = vdev->vqgroup2asid[vq_group];
+	struct vduse_iova_domain *domain = vdev->domain[asid];
 
-	for (int i = 0; i < vdev->nas; i++) {
-		struct vduse_iova_domain *domain = vdev->domain[i];
-
-		vduse_domain_sync_single_for_cpu(domain, dma_addr, size, dir);
-	}
+	vduse_domain_sync_single_for_cpu(domain, dma_addr, size, dir);
 }
 
-static dma_addr_t vduse_dev_map_page(struct device *dev, struct page *page,
-				     unsigned long offset, size_t size,
-				     enum dma_data_direction dir,
+static void vduse_dev_sync_single_for_cpu_1(struct device *dev,
+					     dma_addr_t dma_addr, size_t size,
+					     enum dma_data_direction dir)
+{
+	vduse_dev_sync_single_for_cpu(dev, 1, dma_addr, size, dir);
+}
+
+static dma_addr_t vduse_dev_map_page(struct device *dev, u32 vq_group,
+				     struct page *page, unsigned long offset,
+				     size_t size, enum dma_data_direction dir,
 				     unsigned long attrs)
 {
 	struct vduse_dev *vdev = dev_to_vduse(dev);
-	struct vduse_iova_domain *domain = vdev->domain[0];
+	u32 asid = vdev->vqgroup2asid[vq_group];
+	struct vduse_iova_domain *domain = vdev->domain[asid];
 
 	return vduse_domain_map_page(domain, page, offset, size, dir, attrs);
 }
 
-static void vduse_dev_unmap_page(struct device *dev, dma_addr_t dma_addr,
-				size_t size, enum dma_data_direction dir,
+static dma_addr_t vduse_dev_map_page_1(struct device *dev, struct page *page,
+				       unsigned long offset, size_t size,
+				       enum dma_data_direction dir,
+				       unsigned long attrs)
+{
+	return vduse_dev_map_page(dev, 1, page, offset, size, dir, attrs);
+}
+
+static void vduse_dev_unmap_page(struct device *dev, u32 vq_group,
+				dma_addr_t dma_addr, size_t size,
+				enum dma_data_direction dir,
 				unsigned long attrs)
 {
 	struct vduse_dev *vdev = dev_to_vduse(dev);
-	struct vduse_iova_domain *domain = vdev->domain[0];
+	u32 asid = vdev->vqgroup2asid[vq_group];
+	struct vduse_iova_domain *domain = vdev->domain[asid];
 
 	return vduse_domain_unmap_page(domain, dma_addr, size, dir, attrs);
 }
 
-static void *vduse_dev_alloc_coherent(struct device *dev, size_t size,
-					dma_addr_t *dma_addr, gfp_t flag,
-					unsigned long attrs)
+static void vduse_dev_unmap_page_1(struct device *dev, dma_addr_t dma_addr,
+				  size_t size, enum dma_data_direction dir,
+				  unsigned long attrs)
+{
+	return vduse_dev_unmap_page(dev, 1, dma_addr, size, dir, attrs);
+}
+
+static void *vduse_dev_alloc_coherent(struct device *dev, u32 vq_group,
+					size_t size, dma_addr_t *dma_addr,
+					gfp_t flag, unsigned long attrs)
 {
 	struct vduse_dev *vdev = dev_to_vduse(dev);
-	struct vduse_iova_domain *domain = vdev->domain[0];
+	u32 asid = vdev->vqgroup2asid[vq_group];
+	struct vduse_iova_domain *domain = vdev->domain[asid];
 	unsigned long iova;
 	void *addr;
 
@@ -935,42 +965,56 @@ static void *vduse_dev_alloc_coherent(struct device *dev, size_t size,
 	return addr;
 }
 
-static void vduse_dev_free_coherent(struct device *dev, size_t size,
-					void *vaddr, dma_addr_t dma_addr,
+static void *vduse_dev_alloc_coherent_1(struct device *dev, size_t size,
+					dma_addr_t *dma_addr, gfp_t flag,
+					unsigned long attrs)
+{
+	return vduse_dev_alloc_coherent(dev, 1, size, dma_addr, flag, attrs);
+}
+
+static void vduse_dev_free_coherent(struct device *dev, u32 vq_group,
+					size_t size, void *vaddr,
+					dma_addr_t dma_addr,
 					unsigned long attrs)
 {
 	struct vduse_dev *vdev = dev_to_vduse(dev);
-	struct vduse_iova_domain *domain = vdev->domain[0];
+	u32 asid = vdev->vqgroup2asid[vq_group];
+	struct vduse_iova_domain *domain = vdev->domain[asid];
 
 	vduse_domain_free_coherent(domain, size, vaddr, dma_addr, attrs);
 }
 
-/* TODO check if this is correct */
-static size_t vduse_dev_max_mapping_size(struct device *dev)
+static void vduse_dev_free_coherent_1(struct device *dev, size_t size,
+					void *vaddr, dma_addr_t dma_addr,
+					unsigned long attrs)
+{
+	vduse_dev_free_coherent(dev, 1, size, vaddr, dma_addr, attrs);
+}
+
+static size_t vduse_dev_max_mapping_size(struct device *dev, u32 vq_group)
 {
 	struct vduse_dev *vdev = dev_to_vduse(dev);
-	size_t max_mapping_size = 0;
+	u32 asid = vdev->vqgroup2asid[vq_group];
+	struct vduse_iova_domain *domain = vdev->domain[asid];
 
-	for (int i = 0; i < vdev->nas; i++) {
-		struct vduse_iova_domain *domain = vdev->domain[i];
+	return domain->bounce_size;
+}
 
-		if (domain->bounce_size > max_mapping_size)
-			max_mapping_size = domain->bounce_size;
-	}
-
-	return max_mapping_size;
+static size_t vduse_dev_max_mapping_size_1(struct device *dev)
+{
+	return vduse_dev_max_mapping_size(dev, 1);
 }
 
 static const struct dma_map_ops vduse_dev_dma_ops = {
 	// TODO how to introduce ASID here?
-	.sync_single_for_device = vduse_dev_sync_single_for_device,
+	.sync_single_for_device = vduse_dev_sync_single_for_device_1,
 	// TODO how to introduce ASID here?
-	.sync_single_for_cpu = vduse_dev_sync_single_for_cpu,
-	.map_page = vduse_dev_map_page,
-	.unmap_page = vduse_dev_unmap_page,
-	.alloc = vduse_dev_alloc_coherent,
-	.free = vduse_dev_free_coherent,
-	.max_mapping_size = vduse_dev_max_mapping_size,
+	.sync_single_for_cpu = vduse_dev_sync_single_for_cpu_1,
+	.map_page = vduse_dev_map_page_1,
+	.unmap_page = vduse_dev_unmap_page_1,
+	.alloc = vduse_dev_alloc_coherent_1,
+	.free = vduse_dev_free_coherent_1,
+	.max_mapping_size = vduse_dev_max_mapping_size_1,
 };
 
 static unsigned int perm_to_file_flags(u8 perm)
