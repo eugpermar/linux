@@ -647,7 +647,7 @@ static int vduse_set_group_asid(struct vdpa_device *vdpa, unsigned int group,
 
 	r = vduse_dev_msg_sync(dev, &msg);
 	if (r < 0)
-	        return r;
+		return r;
 
 	guard(mutex)(&dev->domain_lock);
 	dev->groups[group].domain = dev->domain[asid];
@@ -787,8 +787,8 @@ static void vduse_vdpa_set_status(struct vdpa_device *vdpa, u8 status)
 	if ((dev->status ^ previous_status) &
 	     BIT_ULL(VIRTIO_CONFIG_S_FEATURES_OK) &&
 	    status & (1ULL << VIRTIO_CONFIG_S_FEATURES_OK))
-	        if (vduse_fill_vq_groups(dev))
-	                return;
+		if (vduse_fill_vq_groups(dev))
+			return;
 
 	dev->status = status;
 }
