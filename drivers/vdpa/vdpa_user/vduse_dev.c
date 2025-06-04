@@ -2197,8 +2197,9 @@ static int vduse_dev_init_vdpa(struct vduse_dev *dev, const char *name)
 	if (dev->vdev)
 		return -EEXIST;
 
+	/* TODO do we need to store ngroups and nas? vdpa device already store it for us */
 	vdev = vdpa_alloc_device(struct vduse_vdpa, vdpa, dev->dev,
-				 &vduse_vdpa_config_ops, ngroups, 1, name,
+				 &vduse_vdpa_config_ops, ngroups, dev->nas, name,
 				 true);
 	if (IS_ERR(vdev))
 		return PTR_ERR(vdev);
