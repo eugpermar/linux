@@ -86,6 +86,7 @@ struct vduse_iotlb_entry_v2 {
 	__u64 offset;
 	__u64 start;
 	__u64 last;
+	/* TODO reorder so ASID is at the end of the struct and it is 1:1 with vduse_iotlb_entry */
 	__u32 asid;
 #define VDUSE_ACCESS_RO 0x1
 #define VDUSE_ACCESS_WO 0x2
