@@ -2030,8 +2030,8 @@ static int vduse_create_dev(struct vduse_dev_config *config,
 				config->ngroups, VDUSE_MAX_VQ_GROUPS);
 			goto err_nas;
 		}
-		dev->ngroups = config->ngroups;
-		dev->nas = config->nas;
+		dev->ngroups = config->ngroups ?: 1;
+		dev->nas = config->nas ?: 1;
 	} else {
 		dev->ngroups = 1;
 		dev->nas = 1;
