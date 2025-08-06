@@ -2060,6 +2060,8 @@ static int vduse_create_dev(struct vduse_dev_config *config,
 		dev->ngroups = 1;
 		dev->nas = 1;
 	}
+	for (u32 i = 0; i < dev->ngroups; ++i)
+		dev->groups[i].dev = dev;
 	dev->name = kstrdup(config->name, GFP_KERNEL);
 	if (!dev->name)
 		goto err_str;
