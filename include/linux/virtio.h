@@ -48,8 +48,8 @@ struct virtqueue {
 union vring_mapping_token {
 	/* Device that performs DMA */
 	struct device *dma_dev;
-	/* VDUSE specific domain for doing map */
-	struct vduse_iova_domain *domain;
+	/* VDUSE specific virtqueue group for doing map */
+	struct vduse_vq_group_int *group;
 };
 
 int virtqueue_add_outbuf(struct virtqueue *vq,

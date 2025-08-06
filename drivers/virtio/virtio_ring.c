@@ -419,9 +419,9 @@ static struct device *vring_dma_dev(const struct vring_virtqueue *vq)
 	return vq->mapping_token.dma_dev;
 }
 
-static struct vduse_iova_domain *vring_mapping_token(const struct vring_virtqueue *vq)
+static struct vduse_vq_group_int *vring_mapping_token(const struct vring_virtqueue *vq)
 {
-	return vq->mapping_token.domain;
+	return vq->mapping_token.group;
 }
 
 static int vring_mapping_error(const struct vring_virtqueue *vq,
@@ -3641,7 +3641,7 @@ void *virtqueue_map_alloc_coherent(struct virtio_device *vdev,
 				   gfp_t gfp)
 {
 	if (vdev->map)
-		return vdev->map->alloc(mapping_token->domain, size,
+		return vdev->map->alloc(mapping_token->group, size,
 					map_handle, gfp);
 	else
 		return dma_alloc_coherent(mapping_token->dma_dev, size,
@@ -3662,7 +3662,7 @@ void virtqueue_map_free_coherent(struct virtio_device *vdev,
 				 dma_addr_t map_handle)
 {
 	if (vdev->map)
-		vdev->map->free(mapping_token->domain, size, vaddr,
+		vdev->map->free(mapping_token->group, size, vaddr,
 				map_handle, 0);
 	else
 		dma_free_coherent(mapping_token->dma_dev, size, vaddr, map_handle);
