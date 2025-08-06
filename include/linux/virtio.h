@@ -40,11 +40,16 @@ struct virtqueue {
 	void *priv;
 };
 
+/*
+ * Base struct for the transport specific token used for doing map.
+ * It allows to convert between the transport specific type to the mapping
+ * token with a valud type always.
+ */
 union vring_mapping_token {
 	/* Device that performs DMA */
 	struct device *dma_dev;
-	/* Transport specific token used for doing map */
-	void *token;
+	/* VDUSE specific domain for doing map */
+	struct vduse_iova_domain *domain;
 };
 
 int virtqueue_add_outbuf(struct virtqueue *vq,

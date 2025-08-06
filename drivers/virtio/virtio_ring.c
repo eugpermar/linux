@@ -349,8 +349,12 @@ size_t virtio_max_dma_size(const struct virtio_device *vdev)
 
 	if (vring_use_map_api(vdev)) {
 		if (vdev->map)
+			/*
+			 * TODO we should be able to get the token here, not
+			 * cast to void
+			 */
 			max_segment_size =
-				vdev->map->max_mapping_size(vdev->dev.parent);
+				vdev->map->max_mapping_size((void *)vdev->dev.parent);
 		else
 			max_segment_size =
 				dma_max_mapping_size(vdev->dev.parent);
@@ -415,9 +419,9 @@ static struct device *vring_dma_dev(const struct vring_virtqueue *vq)
 	return vq->mapping_token.dma_dev;
 }
 
-static void *vring_mapping_token(const struct vring_virtqueue *vq)
+static struct vduse_iova_domain *vring_mapping_token(const struct vring_virtqueue *vq)
 {
-	return vq->mapping_token.token;
+	return vq->mapping_token.domain;
 }
 
 static int vring_mapping_error(const struct vring_virtqueue *vq,
@@ -3637,7 +3641,7 @@ void *virtqueue_map_alloc_coherent(struct virtio_device *vdev,
 				   gfp_t gfp)
 {
 	if (vdev->map)
-		return vdev->map->alloc(mapping_token->token, size,
+		return vdev->map->alloc(mapping_token->domain, size,
 					map_handle, gfp);
 	else
 		return dma_alloc_coherent(mapping_token->dma_dev, size,
@@ -3658,7 +3662,7 @@ void virtqueue_map_free_coherent(struct virtio_device *vdev,
 				 dma_addr_t map_handle)
 {
 	if (vdev->map)
-		vdev->map->free(mapping_token->token, size, vaddr,
+		vdev->map->free(mapping_token->domain, size, vaddr,
 				map_handle, 0);
 	else
 		dma_free_coherent(mapping_token->dma_dev, size, vaddr, map_handle);

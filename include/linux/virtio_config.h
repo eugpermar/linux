@@ -139,12 +139,14 @@ struct virtio_config_ops {
 	int (*enable_vq_after_reset)(struct virtqueue *vq);
 };
 
-/**
+struct vduse_iova_domain;
+
+/*pick*
  * struct virtio_map_ops - operations for mapping buffer for a virtio device
  * Note: For transport that has its own mapping logic it must
  * implements all of the operations
  * @map_page: map a buffer to the device
- *      token: device specific mapping token
+ *      domain: device specific mapping domain
  *      page: the page that will be mapped by the device
  *      offset: the offset in the page for a buffer
  *      size: the buffer size
@@ -152,63 +154,67 @@ struct virtio_config_ops {
  *      attrs: mapping attributes
  *      Returns: the mapped address
  * @unmap_page: unmap a buffer from the device
- *      token: device specific mapping token
+ *      domain: device specific mapping domain
  *      map_handle: the mapped address
  *      size: the buffer size
  *      dir: mapping direction
  *      attrs: unmapping attributes
  * @sync_single_for_cpu: sync a single buffer from device to cpu
- *      token: device specific mapping token
+ *      domain: device specific mapping domain
  *      map_handle: the mapping address to sync
  *      size: the size of the buffer
  *      dir: synchronization direction
  * @sync_single_for_device: sync a single buffer from cpu to device
- *      token: device specific mapping token
+ *      domain: device specific mapping domain
  *      map_handle: the mapping address to sync
  *      size: the size of the buffer
  *      dir: synchronization direction
  * @alloc: alloc a coherent buffer mapping
- *      token: device specific mapping token
+ *      domain: device specific mapping domain
  *      size: the size of the buffer
  *      map_handle: the mapping address to sync
  *      gfp: allocation flag (GFP_XXX)
  *      Returns: virtual address of the allocated buffer
  * @free: free a coherent buffer mapping
- *      token: device specific mapping token
+ *      domain: device specific mapping domain
  *      size: the size of the buffer
  *      vaddr: virtual address of the buffer
  *      map_handle: the mapping address to sync
  *      attrs: unmapping attributes
  * @need_sync: if the buffer needs synchronization
- *      token: device specific mapping token
+ *      domain: device specific mapping domain
  *      map_handle: the mapped address
  *      Returns: whether the buffer needs synchronization
  * @mapping_error: if the mapping address is error
- *      token: device specific mapping token
+ *      domain: device specific mapping domain
  *      map_handle: the mapped address
  * @max_mapping_size: get the maximum buffer size that can be mapped
- *      token: device specific mapping token
+ *      domain: device specific mapping domain
  *      Returns: the maximum buffer size that can be mapped
  */
 struct virtio_map_ops {
-	dma_addr_t (*map_page)(void *token, struct page *page,
-			       unsigned long offset, size_t size,
-			       enum dma_data_direction dir, unsigned long attrs);
-	void (*unmap_page)(void *token, dma_addr_t map_handle,
-			   size_t size, enum dma_data_direction dir,
-			   unsigned long attrs);
-	void (*sync_single_for_cpu)(void *token, dma_addr_t map_handle,
-				    size_t size, enum dma_data_direction dir);
-	void (*sync_single_for_device)(void *token,
+	dma_addr_t (*map_page)(struct vduse_iova_domain *domain,
+			       struct page *page, unsigned long offset,
+			       size_t size, enum dma_data_direction dir,
+			       unsigned long attrs);
+	void (*unmap_page)(struct vduse_iova_domain *domain,
+			   dma_addr_t map_handle, size_t size,
+			   enum dma_data_direction dir, unsigned long attrs);
+	void (*sync_single_for_cpu)(struct vduse_iova_domain *domain,
+				    dma_addr_t map_handle, size_t size,
+				    enum dma_data_direction dir);
+	void (*sync_single_for_device)(struct vduse_iova_domain *domain,
 				       dma_addr_t map_handle, size_t size,
 				       enum dma_data_direction dir);
-	void *(*alloc)(void *token, size_t size,
+	void *(*alloc)(struct vduse_iova_domain *domain, size_t size,
 		       dma_addr_t *map_handle, gfp_t gfp);
-	void (*free)(void *token, size_t size, void *vaddr,
-		     dma_addr_t map_handle, unsigned long attrs);
-	bool (*need_sync)(void *token, dma_addr_t map_handle);
-	int (*mapping_error)(void *token, dma_addr_t map_handle);
-	size_t (*max_mapping_size)(void *token);
+	void (*free)(struct vduse_iova_domain *domain, size_t size,
+		     void *vaddr, dma_addr_t map_handle, unsigned long attrs);
+	bool (*need_sync)(struct vduse_iova_domain *domain,
+			  dma_addr_t map_handle);
+	int (*mapping_error)(struct vduse_iova_domain *domain,
+			     dma_addr_t map_handle);
+	size_t (*max_mapping_size)(const struct vduse_iova_domain *domain);
 };
 
 /* If driver didn't advertise the feature, it will never appear. */

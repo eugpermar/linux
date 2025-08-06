@@ -854,47 +854,41 @@ static const struct vdpa_config_ops vduse_vdpa_config_ops = {
 	.free			= vduse_vdpa_free,
 };
 
-static void vduse_dev_sync_single_for_device(void *token,
+static void vduse_dev_sync_single_for_device(struct vduse_iova_domain *domain,
 					     dma_addr_t dma_addr, size_t size,
 					     enum dma_data_direction dir)
 {
-	struct vduse_iova_domain *domain = token;
-
 	vduse_domain_sync_single_for_device(domain, dma_addr, size, dir);
 }
 
-static void vduse_dev_sync_single_for_cpu(void *token,
-					     dma_addr_t dma_addr, size_t size,
-					     enum dma_data_direction dir)
+static void vduse_dev_sync_single_for_cpu(struct vduse_iova_domain *domain,
+					  dma_addr_t dma_addr, size_t size,
+					  enum dma_data_direction dir)
 {
-	struct vduse_iova_domain *domain = token;
-
 	vduse_domain_sync_single_for_cpu(domain, dma_addr, size, dir);
 }
 
-static dma_addr_t vduse_dev_map_page(void *token, struct page *page,
+static dma_addr_t vduse_dev_map_page(struct vduse_iova_domain *domain,
+				     struct page *page,
 				     unsigned long offset, size_t size,
 				     enum dma_data_direction dir,
 				     unsigned long attrs)
 {
-	struct vduse_iova_domain *domain = token;
-
 	return vduse_domain_map_page(domain, page, offset, size, dir, attrs);
 }
 
-static void vduse_dev_unmap_page(void *token, dma_addr_t dma_addr,
-				size_t size, enum dma_data_direction dir,
-				unsigned long attrs)
+static void vduse_dev_unmap_page(struct vduse_iova_domain *domain,
+				 dma_addr_t dma_addr, size_t size,
+				 enum dma_data_direction dir,
+				 unsigned long attrs)
 {
-	struct vduse_iova_domain *domain = token;
-
 	return vduse_domain_unmap_page(domain, dma_addr, size, dir, attrs);
 }
 
-static void *vduse_dev_alloc_coherent(void *token, size_t size,
-				      dma_addr_t *dma_addr, gfp_t flag)
+static void *vduse_dev_alloc_coherent(struct vduse_iova_domain *domain,
+				      size_t size, dma_addr_t *dma_addr,
+				      gfp_t flag)
 {
-	struct vduse_iova_domain *domain = token;
 	unsigned long iova;
 	void *addr;
 
@@ -909,33 +903,29 @@ static void *vduse_dev_alloc_coherent(void *token, size_t size,
 	return addr;
 }
 
-static void vduse_dev_free_coherent(void *token, size_t size,
-				    void *vaddr, dma_addr_t dma_addr,
-				    unsigned long attrs)
+static void vduse_dev_free_coherent(struct vduse_iova_domain *domain,
+				    size_t size, void *vaddr,
+				    dma_addr_t dma_addr, unsigned long attrs)
 {
-	struct vduse_iova_domain *domain = token;
-
 	vduse_domain_free_coherent(domain, size, vaddr, dma_addr, attrs);
 }
 
-static bool vduse_dev_need_sync(void *token, dma_addr_t dma_addr)
+static bool vduse_dev_need_sync(struct vduse_iova_domain *domain,
+				dma_addr_t dma_addr)
 {
-	struct vduse_iova_domain *domain = token;
-
 	return dma_addr < domain->bounce_size;
 }
 
-static int vduse_dev_mapping_error(void *token, dma_addr_t dma_addr)
+static int vduse_dev_mapping_error(struct vduse_iova_domain *domain,
+				   dma_addr_t dma_addr)
 {
 	if (unlikely(dma_addr == DMA_MAPPING_ERROR))
 		return -ENOMEM;
 	return 0;
 }
 
-static size_t vduse_dev_max_mapping_size(void *token)
+static size_t vduse_dev_max_mapping_size(const struct vduse_iova_domain *domain)
 {
-	struct vduse_iova_domain *domain = token;
-
 	return domain->bounce_size;
 }
 
@@ -2103,7 +2093,7 @@ static int vdpa_dev_add(struct vdpa_mgmt_dev *mdev, const char *name,
 		return -ENOMEM;
 	}
 
-	dev->vdev->vdpa.mapping_token.token = dev->domain;
+	dev->vdev->vdpa.mapping_token.domain = dev->domain;
 	ret = _vdpa_register_device(&dev->vdev->vdpa, dev->vq_num);
 	if (ret) {
 		put_device(&dev->vdev->vdpa.dev);
