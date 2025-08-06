@@ -454,8 +454,13 @@ static __poll_t vduse_dev_poll(struct file *file, poll_table *wait)
 	return mask;
 }
 
-static int vduse_set_group_asid(struct vdpa_device *vdpa, unsigned int group,
-				unsigned int asid);
+/* Force set the asid to a vq group without a message to the VDUSE device */
+static void vduse_set_group_asid_nomsg(struct vduse_dev *dev,
+				       unsigned int group, unsigned int asid)
+{
+	guard(mutex)(&dev->domain_lock);
+	dev->groups[group].domain = dev->domain[asid];
+}
 
 static void vduse_dev_reset(struct vduse_dev *dev)
 {
@@ -470,7 +475,7 @@ static void vduse_dev_reset(struct vduse_dev *dev)
 	}
 
 	for (i = 0; i < dev->ngroups; i++) {
-		vduse_set_group_asid(&dev->vdev->vdpa, i, 0);
+		vduse_set_group_asid_nomsg(dev, i, 0);
 	}
 
 	down_write(&dev->rwsem);
@@ -662,8 +667,7 @@ static int vduse_set_group_asid(struct vdpa_device *vdpa, unsigned int group,
 	if (r < 0)
 		return r;
 
-	guard(mutex)(&dev->domain_lock);
-	dev->groups[group].domain = dev->domain[asid];
+	vduse_set_group_asid_nomsg(dev, group, asid);
 	return 0;
 }
 
