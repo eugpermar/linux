@@ -47,9 +47,9 @@
 #define VDUSE_MSG_DEFAULT_TIMEOUT 30
 
 /*
- * Let's make it 2 for simplicity.
+ * Let's make it 3 for simplicity.
  */
-#define VDUSE_MAX_VQ_GROUPS 2
+#define VDUSE_MAX_VQ_GROUPS 3
 
 /*
  * We can do ASID thanks to (ab)using the vduse device and the vdpa one. So no
