@@ -40,6 +40,13 @@ struct virtqueue {
 	void *priv;
 };
 
+union vring_mapping_token {
+	/* Device that performs DMA */
+	struct device *dma_dev;
+	/* Transport specific token used for doing map */
+	void *opaque;
+};
+
 int virtqueue_add_outbuf(struct virtqueue *vq,
 			 struct scatterlist sg[], unsigned int num,
 			 void *data,
