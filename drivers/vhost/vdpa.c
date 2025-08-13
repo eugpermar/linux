@@ -1322,12 +1322,22 @@ static int vhost_vdpa_alloc_domain(struct vhost_vdpa *v)
 	const struct vdpa_config_ops *ops = vdpa->config;
 	union vring_mapping_token *mapping_token =
 	      vdpa_get_mapping_token(vdpa);
+	const struct virtio_map_ops *map = vdpa->map;
 	struct device *dma_dev = mapping_token->dma_dev;
 	int ret;
+
+	/* IOMMU domain only works for DMA device */
+	if (vdpa->map)
+		return -EINVAL;
 
 	/* Device want to do DMA by itself */
 	if (ops->set_map || ops->dma_map)
 		return 0;
+
+	if (map) {
+		dev_warn(&v->dev, "Can't allocate a domian, device use vendor specific mappings\n");
+		return -EINVAL;
+	}
 
 	if (!device_iommu_capable(dma_dev, IOMMU_CAP_CACHE_COHERENCY)) {
 		dev_warn_once(&v->dev,
