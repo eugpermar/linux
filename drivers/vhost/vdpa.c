@@ -1320,7 +1320,9 @@ static int vhost_vdpa_alloc_domain(struct vhost_vdpa *v)
 {
 	struct vdpa_device *vdpa = v->vdpa;
 	const struct vdpa_config_ops *ops = vdpa->config;
-	struct device *dma_dev = vdpa_get_dma_dev(vdpa);
+	union vring_mapping_token *mapping_token =
+	      vdpa_get_mapping_token(vdpa);
+	struct device *dma_dev = mapping_token->dma_dev;
 	int ret;
 
 	/* Device want to do DMA by itself */
@@ -1355,7 +1357,9 @@ err_attach:
 static void vhost_vdpa_free_domain(struct vhost_vdpa *v)
 {
 	struct vdpa_device *vdpa = v->vdpa;
-	struct device *dma_dev = vdpa_get_dma_dev(vdpa);
+	union vring_mapping_token *mapping_token =
+	      vdpa_get_mapping_token(vdpa);
+	struct device *dma_dev = mapping_token->dma_dev;
 
 	if (v->domain) {
 		iommu_detach_device(v->domain, dma_dev);
